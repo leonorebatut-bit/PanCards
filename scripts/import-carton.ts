@@ -5,6 +5,8 @@
  *   - Par défaut lit scripts/data/carton-wikimedia.csv (photos sous licence libre
  *     Wikimedia uniquement, doublons déjà retirés).
  *   - --essai : n'envoie rien, affiche seulement ce qui serait importé.
+ *   - --tout  : importe aussi les lignes sans crédit photo (photos déposées sur
+ *     Carton, sans licence de réutilisation). À n'utiliser qu'avec leur accord.
  *
  * Chaque pancarte devient une carte publiée :
  *   - description = texte de la pancarte
@@ -27,6 +29,9 @@ const DEFAULT_CSV = path.resolve(process.cwd(), 'scripts/data/carton-wikimedia.c
 
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--essai');
+const INCLUDE_UNLICENSED = args.includes('--tout');
+const ALLOWED_IMAGE_HOSTS = new Set(['rlwvlokffqxhjaxjsson.supabase.co']);
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 const CSV_PATH = path.resolve(args.find((a) => !a.startsWith('--')) ?? DEFAULT_CSV);
 
 type Row = {
@@ -112,14 +117,17 @@ async function main() {
     process.exit(1);
   }
 
-  const rows = parseCsv(await fs.readFile(CSV_PATH, 'utf-8'));
-  console.log(`${rows.length} pancartes lues dans ${CSV_PATH}`);
+  const allRows = parseCsv(await fs.readFile(CSV_PATH, 'utf-8'));
+  console.log(`${allRows.length} pancartes lues dans ${CSV_PATH}`);
 
-  const unlicensed = rows.filter((r) => !r.credit_photo);
+  const unlicensed = allRows.filter((r) => !r.credit_photo);
+  const rows = INCLUDE_UNLICENSED ? allRows : allRows.filter((r) => r.credit_photo);
   if (unlicensed.length > 0) {
     console.warn(
-      `Attention : ${unlicensed.length} lignes n'ont pas de crédit photo (photos déposées sur Carton, ` +
-        `sans licence de réutilisation). Elles seront importées quand même.`
+      INCLUDE_UNLICENSED
+        ? `Attention : ${unlicensed.length} lignes sans crédit photo seront importées (--tout).`
+        : `${unlicensed.length} lignes sans crédit photo (sans licence de réutilisation) ignorées. ` +
+            `Ajoute --tout pour les importer si Carton a donné son accord.`
     );
   }
 
@@ -131,19 +139,31 @@ async function main() {
       : null;
 
   if (supabase) {
-    const { data, error } = await supabase
-      .from('cards')
-      .select('original_filename, description');
-    if (error) {
-      console.error('Erreur lors de la lecture de la table cards :', error.message);
-      process.exit(1);
+    const PAGE = 1000;
+    let total = 0;
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await supabase
+        .from('cards')
+        .select('original_filename, description')
+        .order('id')
+        .range(from, from + PAGE - 1);
+      if (error) {
+        console.error('Erreur lors de la lecture de la table cards :', error.message);
+        process.exit(1);
+      }
+      for (const c of data ?? []) {
+        existingNames.add(c.original_filename.toLowerCase());
+        const t = normalize(c.description);
+        if (t) existingTexts.add(t);
+      }
+      total += data?.length ?? 0;
+      if (!data || data.length < PAGE) break;
     }
-    for (const c of data ?? []) {
-      existingNames.add(c.original_filename.toLowerCase());
-      const t = normalize(c.description);
-      if (t) existingTexts.add(t);
-    }
-    console.log(`${data?.length ?? 0} cartes déjà dans PanCards.\n`);
+    console.log(`${total} cartes déjà dans PanCards.\n`);
+  } else {
+    console.warn(
+      'Pas de connexion Supabase : les doublons avec les cartes existantes ne sont pas vérifiés.\n'
+    );
   }
 
   let imported = 0;
@@ -167,6 +187,7 @@ async function main() {
       continue;
     }
     seenImages.add(row.image);
+    existingNames.add(filename.toLowerCase());
     if (text) existingTexts.add(text);
 
     if (DRY_RUN || !supabase) {
@@ -175,10 +196,19 @@ async function main() {
       continue;
     }
 
+    const uploaded: string[] = [];
     try {
-      const res = await fetch(row.image);
+      const url = new URL(row.image);
+      if (url.protocol !== 'https:' || !ALLOWED_IMAGE_HOSTS.has(url.hostname)) {
+        throw new Error(`Adresse d'image non autorisée : ${url.hostname}`);
+      }
+      const res = await fetch(url, { redirect: 'error' });
       if (!res.ok) throw new Error(`Téléchargement échoué (HTTP ${res.status})`);
+      if (Number(res.headers.get('content-length') ?? 0) > MAX_IMAGE_BYTES) {
+        throw new Error('Image trop lourde');
+      }
       const original = Buffer.from(await res.arrayBuffer());
+      if (original.length > MAX_IMAGE_BYTES) throw new Error('Image trop lourde');
 
       // Original ré-encodé en JPEG (format uniforme), miniature 480 px
       const image = await sharp(original).rotate().jpeg({ quality: 88 }).toBuffer();
@@ -195,11 +225,13 @@ async function main() {
         .from(BUCKET_NAME)
         .upload(originalPath, image, { contentType: 'image/jpeg', upsert: true });
       if (up1.error) throw new Error(`Upload original échoué : ${up1.error.message}`);
+      uploaded.push(originalPath);
 
       const up2 = await supabase.storage
         .from(BUCKET_NAME)
         .upload(thumbPath, thumb, { contentType: 'image/jpeg', upsert: true });
       if (up2.error) throw new Error(`Upload miniature échoué : ${up2.error.message}`);
+      uploaded.push(thumbPath);
 
       const imageUrl = supabase.storage.from(BUCKET_NAME).getPublicUrl(originalPath).data.publicUrl;
       const thumbUrl = supabase.storage.from(BUCKET_NAME).getPublicUrl(thumbPath).data.publicUrl;
@@ -219,6 +251,7 @@ async function main() {
       console.log(`[IMPORTÉ] ${filename} : ${row.citation}`);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
+      if (uploaded.length > 0) await supabase.storage.from(BUCKET_NAME).remove(uploaded);
       failed.push({ page: row.page, reason });
       console.error(`[ÉCHEC] ${row.page} -> ${reason}`);
     }
@@ -231,6 +264,7 @@ async function main() {
   console.log(`- Échecs : ${failed.length}`);
   for (const f of failed) console.log(`  * ${f.page} : ${f.reason}`);
   console.log('========================================');
+  if (failed.length > 0) process.exitCode = 1;
 }
 
 main();
