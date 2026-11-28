@@ -1,9 +1,9 @@
 /**
  * Import des pancartes de carton-manif.fr dans PanCards.
  *
- * Usage : npm run import:carton [-- chemin/vers/fichier.csv] [--essai]
- *   - Par défaut lit scripts/data/carton-wikimedia.csv (photos sous licence libre
- *     Wikimedia uniquement, doublons déjà retirés).
+ * Usage : npm run import:carton -- [chemin/vers/fichier.csv] [--tout] [--essai]
+ *   - Par défaut lit scripts/data/carton.csv (toutes les pancartes de Carton,
+ *     doublons déjà retirés). Sans --tout, seules les photos Wikimedia sont importées.
  *   - --essai : n'envoie rien, affiche seulement ce qui serait importé.
  *   - --tout  : importe aussi les lignes sans crédit photo (photos déposées sur
  *     Carton, sans licence de réutilisation). À n'utiliser qu'avec leur accord.
@@ -25,7 +25,7 @@ dotenv.config();
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const BUCKET_NAME = 'pancartes';
-const DEFAULT_CSV = path.resolve(process.cwd(), 'scripts/data/carton-wikimedia.csv');
+const DEFAULT_CSV = path.resolve(process.cwd(), 'scripts/data/carton.csv');
 
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--essai');
