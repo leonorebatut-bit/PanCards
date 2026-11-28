@@ -9,6 +9,7 @@ import type {
   CollectionFolder,
   UserCardCopy,
 } from '../types/database';
+import { FaceBlurImage } from '../components/FaceBlurImage';
 
 type SortOption =
   | 'alpha'
@@ -601,7 +602,7 @@ export function CollectionPage() {
                   style={{ display: 'block' }}
                   title="Voir, noter ou commenter cette carte"
                 >
-                  <img
+                  <FaceBlurImage
                     src={entry.card.thumb_url}
                     alt={`Pancarte n° ${entry.card.id}`}
                     className="pancarte-card-img"

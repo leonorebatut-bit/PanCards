@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { Card } from '../types/database';
+import { FaceBlurImage } from './FaceBlurImage';
 
 export function CardTile({ card }: { card: Card }) {
   return (
@@ -9,7 +10,7 @@ export function CardTile({ card }: { card: Card }) {
         <span>VOIR LA FICHE →</span>
       </div>
       <div className="pancarte-card-img-wrap">
-        <img
+        <FaceBlurImage
           src={card.thumb_url}
           alt={`Pancarte n° ${card.id}`}
           className="pancarte-card-img"

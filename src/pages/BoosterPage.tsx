@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import type { BoosterDrawnCard, PoubelleTransaction } from '../types/database';
+import { FaceBlurImage } from '../components/FaceBlurImage';
 
 function formatCountdown(totalSeconds: number): string {
   const mins = Math.floor(totalSeconds / 60);
@@ -225,7 +226,7 @@ export function BoosterPage() {
                 <span className="badge-unique">DOUBLON</span>
               )}
             </div>
-            <img
+            <FaceBlurImage
               key={item.user_card_id}
               src={item.image_url}
               alt={`Pancarte n° ${item.card_id}`}
@@ -264,7 +265,7 @@ export function BoosterPage() {
                   )}
                 </div>
                 <div className="pancarte-card-img-wrap">
-                  <img
+                  <FaceBlurImage
                     src={item.thumb_url}
                     alt={`Pancarte n° ${item.card_id}`}
                     className="pancarte-card-img"
