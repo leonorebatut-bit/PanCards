@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { Icon } from '../components/Icon';
 import type { Card, CardComment, CardRatingSummary } from '../types/database';
+import { FaceBlurImage } from '../components/FaceBlurImage';
 
 export function CardDetailPage() {
   const { cardId } = useParams<{ cardId: string }>();
@@ -215,7 +216,7 @@ export function CardDetailPage() {
             backgroundColor: 'var(--color-gray-100)',
           }}
         >
-          <img
+          <FaceBlurImage
             src={card.image_url}
             alt={`Pancarte n° ${card.id}`}
             style={{ width: '100%', display: 'block', maxHeight: '72vh', objectFit: 'contain' }}

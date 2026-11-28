@@ -12,6 +12,7 @@ import {
   signSubmissionPaths,
   type PublishedFile,
 } from '../lib/submissions';
+import { FaceBlurImage } from '../components/FaceBlurImage';
 
 const STATUS_LABELS: Record<Card['status'], string> = {
   pending: 'EN ATTENTE',
@@ -302,7 +303,7 @@ export function AddPancartePage() {
                     <span className="badge-dup">EN ATTENTE</span>
                   </div>
                   <div className="pancarte-card-img-wrap">
-                    <img
+                    <FaceBlurImage
                       src={displayUrl(item.image_url)}
                       alt={`Pancarte n° ${item.id}`}
                       className="pancarte-card-img"
@@ -361,7 +362,7 @@ export function AddPancartePage() {
                   <span className="badge-unique">{STATUS_LABELS[item.status]}</span>
                 </div>
                 <div className="pancarte-card-img-wrap">
-                  <img
+                  <FaceBlurImage
                     src={displayUrl(item.thumb_url)}
                     alt={`Pancarte n° ${item.id}`}
                     className="pancarte-card-img"

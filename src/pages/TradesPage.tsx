@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import type { Profile, TradeCard, TradeView } from '../types/database';
+import { FaceBlurImage } from '../components/FaceBlurImage';
 
 type Tab = 'received' | 'sent' | 'new' | 'history';
 
@@ -64,7 +65,7 @@ function MiniCard({
   return (
     <div className="trade-mini">
       <Link to={`/pancarte/${card.id}`} className="trade-mini-img-wrap">
-        <img src={card.thumb_url} alt={cardNumber(card.id)} loading="lazy" />
+        <FaceBlurImage src={card.thumb_url} alt={cardNumber(card.id)} loading="lazy" />
       </Link>
       <div className="trade-mini-body">
         <span>{cardNumber(card.id)}</span>

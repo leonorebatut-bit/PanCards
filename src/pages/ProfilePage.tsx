@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import type { Card, ShowcaseItem } from '../types/database';
+import { FaceBlurImage } from '../components/FaceBlurImage';
 
 export function ProfilePage() {
   const { user, profile, loading, signIn, signUp, signOut, refreshProfile, profileError } =
@@ -443,7 +444,7 @@ export function ProfilePage() {
                     <span>{isSelected ? `#${selectedIndex + 1}` : 'Choisir'}</span>
                   </div>
                   <div className="pancarte-card-img-wrap">
-                    <img
+                    <FaceBlurImage
                       src={card.thumb_url}
                       alt={`Pancarte n° ${card.id}`}
                       className="pancarte-card-img"
