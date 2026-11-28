@@ -257,6 +257,7 @@ export function CardDetailPage() {
                 backgroundColor: 'var(--color-paper)',
                 border: '1px solid var(--color-black)',
                 padding: '0.6rem 0.75rem',
+                whiteSpace: 'pre-line',
               }}
             >
               {card.extra_info}

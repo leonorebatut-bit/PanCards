@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "import:pancartes": "tsx scripts/import-pancartes.ts"
+    "import:pancartes": "tsx scripts/import-pancartes.ts",
+    "import:carton": "tsx scripts/import-carton.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
